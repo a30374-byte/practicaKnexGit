@@ -53,6 +53,35 @@ app.post('/api/tareas', async (req, res) => {
     }
 });
 
+app.put('/api/tareas/:id', async (req, res) => {
+    const idTarea = Number(req.params.id);
+    const estadoCompletada = req.body.completada;
+    if(typeof estadoCompletada !== "boolean"){
+        return res.status(400).json({ error: "El campo completada debe ser booleano"});
+    }
+
+    try {
+        // 1. UPDATE tareas SET completada = ? WHERE id = ?
+        const filasModificadas = await db("tareas")
+            .where({ id: idTarea })
+            .update({ completada: estadoCompletada });
+
+        // Si es 0, es que no existía ninguna tarea con ese ID
+        if (filasModificadas === 0) {
+            return res.status(404).json({ error: "Tarea no encontrada" });
+        }
+
+        // 2. SELECT * FROM tareas WHERE id = ? LIMIT 1
+        const tareaActualizada = await db("tareas")
+            .where({ id: idTarea })
+            .first();
+
+        res.json(tareaActualizada);
+    } catch (error) {
+        res.status(500).json({ error: "Error al actualizar la tarea" }):
+    }
+});
+
 app.delete('/api/tareas', (req, res) => {
     const titulo = req.params.titulo;
     const existe = tareas.find(t => t.id === t.id);
