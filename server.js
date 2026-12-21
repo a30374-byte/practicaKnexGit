@@ -15,11 +15,6 @@ app.get('/api/curso', (req, res) => {
     res.json({ curso: "1º DAW", alumnos: 18});
 });
 
-let tareas = [
-    { id: 1, titulo: "Aprender Express", completada: false }
-];
-let siguienteId = 2;
-
 app.get('/api/tareas', async (req, res) => {
     try {
         // SELECT * FROM tareas;
@@ -30,7 +25,8 @@ app.get('/api/tareas', async (req, res) => {
     }
 });
 
-app.post('/api/tareas', (req, res) => {
+// INSERT INTO tareas (titulo, completada) VALUES ('...', false);
+app.post('/api/tareas', async (req, res) => {
     const titulo = req.body.titulo;
     if (tareas[titulo] !== undefined) {
         return res.status(400).json({ error: "El titulo ya existe" });
@@ -38,13 +34,23 @@ app.post('/api/tareas', (req, res) => {
     if (typeof titulo !== "string" || !titulo.trim()) {
         return res.status(400).json({ error: "El titulo es obligatorio" });
     }
-    const tarea = {
-        id: siguienteId++,
-        titulo: titulo.trim(),
-        completada: false
-    };
-    tareas.push(tarea);
-    res.status(201).json(tarea);
+
+    try {
+        // 1. Insertamos la base de datos y extraemos el id
+        const[id] = await db("tareas").insert({
+            titulo: titulo.trim(),
+            completada: false
+        });
+
+        // 2. Devolvemos 201 y el objeto completo creado
+        res.status(201).json({
+            id: id,
+            titulo: titulo.trim(),
+            completada: false
+        });
+    } catch (error) {
+        res.status(500).json({ error: "Error al guardar la tarea" })
+    }
 });
 
 app.delete('/api/tareas', (req, res) => {
