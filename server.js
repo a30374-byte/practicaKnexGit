@@ -78,22 +78,26 @@ app.put('/api/tareas/:id', async (req, res) => {
 
         res.json(tareaActualizada);
     } catch (error) {
-        res.status(500).json({ error: "Error al actualizar la tarea" }):
+        res.status(500).json({ error: "Error al actualizar la tarea" });
     }
 });
 
-app.delete('/api/tareas', (req, res) => {
-    const titulo = req.params.titulo;
-    const existe = tareas.find(t => t.id === t.id);
-    if (!existe) {
-        return res.status(404).json({
-            error: 'No se ha podido encontrar la ciudad'
-        });
+app.delete('/api/tareas', async (req, res) => {
+    try {
+        const idTarea = Number(req.params.id);
+
+        // DELETE FROM tareas WHERE id = ?
+        const filasEliminadas = await db("tareas")
+            .where({ id: idTarea })
+            .del();
+        if (filasEliminadas === 0) {
+            return res.status(404).json({ error: "Tarea no encontrada" });
+        }
+
+        res.status(204).end();
+    } catch (error) {
+        res.status(500).json({ error: "Error al eliminar la tarea" });
     }
-
-    delete tareas[titulo];
-
-    return res.status(204).end();
 });
 
 app.listen(3000, () => {
